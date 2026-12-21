@@ -1,0 +1,22 @@
+import {GameState} from '@/types/game'; import {tickCitizens} from './citizenAI'; // Gi?i h?n b??c th?i gian khi chuy?n tab.
+// Một ngày trong game tương ứng 3600 giây ngoài đời, tính cả khi đóng trang.
+export function advance(s:GameState,dt:number){
+  dt=Math.min(dt,.1);
+  s.startedAt ??= Date.now();
+  const elapsed=Math.max(0,(Date.now()-s.startedAt)/1000);
+  s.day=Math.floor(elapsed/3600)+1;
+  s.time=elapsed%3600;
+  s.weather=['Nắng thu','Trời trong','Nắng dịu'][s.day%3];
+  const houseBonus = 1 + s.buildings.filter(b => b.kind === 'Nhà ở').reduce((sum,b) => sum + Math.max(0,(b.level ?? 1)-1)*.05,0);
+  for(const p of s.plots) p.growth=Math.min(100,p.growth+dt*(p.watered?.28:.12)*(1+((p.level ?? 1)-1)*.25)*houseBonus*(s.gameplay?.research?1.25:1));
+  for (const b of s.buildings) {
+    if (b.kind !== 'Chuồng gà' && b.kind !== 'Chuồng gia súc' && b.kind !== 'Ao cá') continue;
+    b.production = (b.production ?? 0) + dt * (1 + ((b.level ?? 1)-1)*.25);
+    if (b.production >= 120) { b.production -= 120; s.food += b.kind === 'Chuồng gia súc' ? 4 : 3; }
+  }
+  if(s.gameplay?.assistant){s.gameplay.assistantClock=(s.gameplay.assistantClock??0)+dt;if(s.gameplay.assistantClock>=30){s.gameplay.assistantClock-=30;s.food+=2;s.wood+=2}}
+  s.gameplay ??= {};
+  s.gameplay.eventClock=(s.gameplay.eventClock??0)+dt;
+  if(s.gameplay.eventClock>=180&&!s.gameplay.threat){s.gameplay.eventClock=0;const tier=Math.ceil((s.rankLevel??1)/10);s.gameplay.threat=tier>=3?{name:'Toán cướp',strength:8}:{name:'Thú dữ',strength:3}}
+  tickCitizens(s,dt);
+}

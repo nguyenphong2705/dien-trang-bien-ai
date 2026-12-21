@@ -1,0 +1,1 @@
+import './globals.css'; import Providers from '@/components/Providers'; export const metadata={title:'Điền Trang An Yên',description:'Một góc điền trang Á Đông bình yên'}; export default function Layout({children}:{children:React.ReactNode}){return <html lang="vi"><body><Providers>{children}</Providers></body></html>}
