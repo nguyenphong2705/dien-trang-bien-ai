@@ -1,12 +1,15 @@
 import { auth } from "@/auth";
 import { database } from "@/engine/database";
 import { NextResponse } from "next/server";
+import {registerPlayer} from "@/engine/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 async function userId() {
   const session = await auth();
-  return session?.user?.id;
+  if (!session?.user?.id) return null;
+  const allowed = await registerPlayer(session.user.id, session.user.name ?? "Người chơi", session.user.email ?? null);
+  return allowed ? session.user.id : null;
 }
 async function ensureTable() {
   await database().query(`CREATE TABLE IF NOT EXISTS game_saves (
@@ -16,9 +19,9 @@ async function ensureTable() {
   )`);
 }
 export async function GET() {
+  try {
   const id = await userId();
   if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  try {
     await ensureTable();
     const result = await database().query("SELECT state, updated_at FROM game_saves WHERE user_id = $1", [id]);
     return NextResponse.json({ save: result.rows[0] ?? null });
@@ -28,9 +31,9 @@ export async function GET() {
   }
 }
 export async function PUT(request: Request) {
+  try {
   const id = await userId();
   if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  try {
     if (Number(request.headers.get("content-length") || 0) > 200_000) return NextResponse.json({ error: "Save too large" }, { status: 413 });
     const text = await request.text();
     if (text.length > 200_000) return NextResponse.json({ error: "Save too large" }, { status: 413 });

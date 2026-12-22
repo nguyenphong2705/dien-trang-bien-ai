@@ -1,1 +1,5 @@
-import Game from '@/components/Game'; export default function Page(){return <Game/>}
+import GameClient from '@/components/GameClient';
+
+export default function Page() {
+  return <GameClient/>;
+}

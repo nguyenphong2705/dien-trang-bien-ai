@@ -1,4 +1,4 @@
-import {GameState} from '@/types/game'; import {tickCitizens} from './citizenAI'; // Gi?i h?n b??c th?i gian khi chuy?n tab.
+import {GameState} from '@/types/game'; import {cropProgress} from './economy'; import {tickCitizens} from './citizenAI'; // Gi?i h?n b??c th?i gian khi chuy?n tab.
 // Một ngày trong game tương ứng 3600 giây ngoài đời, tính cả khi đóng trang.
 export function advance(s:GameState,dt:number){
   dt=Math.min(dt,.1);
@@ -8,7 +8,7 @@ export function advance(s:GameState,dt:number){
   s.time=elapsed%3600;
   s.weather=['Nắng thu','Trời trong','Nắng dịu'][s.day%3];
   const houseBonus = 1 + s.buildings.filter(b => b.kind === 'Nhà ở').reduce((sum,b) => sum + Math.max(0,(b.level ?? 1)-1)*.05,0);
-  for(const p of s.plots) p.growth=Math.min(100,p.growth+dt*(p.watered?.28:.12)*(1+((p.level ?? 1)-1)*.25)*houseBonus*(s.gameplay?.research?1.25:1));
+  for(const p of s.plots) if(p.plantedAt!==undefined) p.growth=cropProgress(p); else if(p.growth>0||p.watered) p.growth=Math.min(100,p.growth+dt*(p.watered?.28:.12)*(1+((p.level ?? 1)-1)*.25)*houseBonus*(s.gameplay?.research?1.25:1));
   for (const b of s.buildings) {
     if (b.kind !== 'Chuồng gà' && b.kind !== 'Chuồng gia súc' && b.kind !== 'Ao cá') continue;
     b.production = (b.production ?? 0) + dt * (1 + ((b.level ?? 1)-1)*.25);

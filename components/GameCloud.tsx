@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { signIn, signOut, useSession } from "next-auth/react";
 import type { GameState } from "@/types/game";
+import Profile from "./Profile";
 
 type Backup = { state: GameState; savedAt: number };
 const guestKey = "dien-trang-autosave:guest";
@@ -146,6 +147,7 @@ export default function GameCloud({ game, refresh }: { game: React.MutableRefObj
   };
 
   return <div className="flex flex-wrap items-center gap-2">
+    <Profile game={game} refresh={refresh} ready={ready}/>
     <div className="flex flex-col gap-1">
       <span className="text-[10px] text-[#7e9078]" aria-live="polite">{message}</span>
       {identity && <span className="select-all text-[10px] font-semibold text-[#536c4d]">ID game: {identity}</span>}
