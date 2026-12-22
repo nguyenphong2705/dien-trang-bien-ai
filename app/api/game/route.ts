@@ -23,7 +23,7 @@ export async function GET() {
   const id = await userId();
   if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     await ensureTable();
-    const result = await database().query("SELECT state, updated_at FROM game_saves WHERE user_id = $1", [id]);
+    const result = await database().query("SELECT state, updated_at, updated_at::text AS version FROM game_saves WHERE user_id = $1", [id]);
     return NextResponse.json({ save: result.rows[0] ?? null });
   } catch (error) {
     console.error("Unable to load game", error);
@@ -42,11 +42,24 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "Invalid save" }, { status: 400 });
     }
     await ensureTable();
-    await database().query(`INSERT INTO game_saves(user_id, state, updated_at) VALUES ($1, $2::jsonb, NOW()) ON CONFLICT (user_id) DO UPDATE SET state = CASE
+    const expected = request.headers.get("X-Save-Version");
+    // Version checks are atomic, including when two clients create a save at once.
+    if (expected !== null) {
+      const result = expected === "new"
+        ? await database().query(`INSERT INTO game_saves(user_id,state,updated_at) VALUES ($1,$2::jsonb,NOW()) ON CONFLICT (user_id) DO NOTHING RETURNING updated_at::text AS version`, [id, JSON.stringify(state)])
+        : await database().query(`UPDATE game_saves SET state = CASE
+            WHEN state ? '_resourceGrant' AND state->>'_resourceGrant' IS DISTINCT FROM $2::jsonb->>'_resourceGrant'
+            THEN $2::jsonb || jsonb_build_object('_resourceGrant', state->'_resourceGrant', 'wood', state->'wood', 'stone', state->'stone', 'coins', state->'coins', 'food', state->'food')
+            ELSE $2::jsonb END, updated_at=NOW() WHERE user_id=$1 AND updated_at=$3::timestamptz RETURNING updated_at::text AS version`, [id, JSON.stringify(state), expected]);
+      if (!result.rowCount) return NextResponse.json({error:"Save conflict"}, {status:409});
+      return NextResponse.json({ok:true,version:result.rows[0].version});
+    }
+    // Older clients retain their existing save protocol.
+    const result = await database().query(`INSERT INTO game_saves(user_id, state, updated_at) VALUES ($1, $2::jsonb, NOW()) ON CONFLICT (user_id) DO UPDATE SET state = CASE
       WHEN game_saves.state ? '_resourceGrant' AND game_saves.state->>'_resourceGrant' IS DISTINCT FROM EXCLUDED.state->>'_resourceGrant'
       THEN EXCLUDED.state || jsonb_build_object('_resourceGrant', game_saves.state->'_resourceGrant', 'wood', game_saves.state->'wood', 'stone', game_saves.state->'stone', 'coins', game_saves.state->'coins', 'food', game_saves.state->'food')
-      ELSE EXCLUDED.state END, updated_at = NOW()`, [id, JSON.stringify(state)]);
-    return NextResponse.json({ ok: true });
+      ELSE EXCLUDED.state END, updated_at = NOW() RETURNING updated_at::text AS version`, [id, JSON.stringify(state)]);
+    return NextResponse.json({ok:true,version:result.rows[0].version});
   } catch (error) {
     console.error("Unable to save game", error);
     return NextResponse.json({ error: "Could not save" }, { status: 503 });

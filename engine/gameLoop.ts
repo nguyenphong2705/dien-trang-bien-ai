@@ -1,6 +1,23 @@
 import {GameState} from '@/types/game'; import {cropProgress} from './economy'; import {tickCitizens} from './citizenAI'; // Gi?i h?n b??c th?i gian khi chuy?n tab.
 // Một ngày trong game tương ứng 3600 giây ngoài đời, tính cả khi đóng trang.
+// Catch up production once after loading a versioned save; older saves keep their existing progress.
+export function catchUpOffline(s:GameState, now=Date.now()) {
+  const previous=s.lastSimulatedAt;
+  s.lastSimulatedAt=now;
+  if(typeof previous!=='number'||!Number.isFinite(previous)||previous>now)return;
+  const elapsed=Math.min(24*3600,Math.max(0,(now-previous)/1000));
+  if(elapsed<1)return;
+  const houseBonus=1+s.buildings.filter(b=>b.kind==='Nhà ở').reduce((sum,b)=>sum+Math.max(0,(b.level??1)-1)*.05,0);
+  for(const p of s.plots)if(p.plantedAt===undefined&&(p.growth>0||p.watered))p.growth=Math.min(100,p.growth+elapsed*(p.watered?.28:.12)*(1+((p.level??1)-1)*.25)*houseBonus*(s.gameplay?.research?1.25:1));
+  for(const b of s.buildings){
+    if(b.kind!=='Chuồng gà'&&b.kind!=='Chuồng gia súc'&&b.kind!=='Ao cá')continue;
+    const production=(b.production??0)+elapsed*(1+((b.level??1)-1)*.25);
+    s.food+=Math.floor(production/120)*(b.kind==='Chuồng gia súc'?4:3);b.production=production%120;
+  }
+  if(s.gameplay?.assistant){const clock=(s.gameplay.assistantClock??0)+elapsed;const cycles=Math.floor(clock/30);s.food+=cycles*2;s.wood+=cycles*2;s.gameplay.assistantClock=clock%30}
+}
 export function advance(s:GameState,dt:number){
+  s.lastSimulatedAt=Date.now();
   dt=Math.min(dt,.1);
   s.startedAt ??= Date.now();
   const elapsed=Math.max(0,(Date.now()-s.startedAt)/1000);

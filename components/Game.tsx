@@ -11,7 +11,8 @@ import {COMMUNITY} from '@/data/trade';
 import {factoryUnlocked,populationCap} from '@/engine/trade';
 import {buildingAt,canPlace,dimensions,footprint,terracePlotAt} from '@/engine/placement';
 import {EXPANSION_COST,REGIONS,RegionId,inWorld,isUnlocked,unlockRegion} from '@/engine/map';
-import GameCloud from './GameCloud'; import GameCanvas from './GameCanvas3D';import HUD from './HUD';import CitizenPanel from './CitizenPanel';import {GardenAudio} from '@/engine/audio';import GameplayPanel, {facilityTier, tierOf} from './GameplayPanel';import CareerPanel from './CareerPanel';
+import dynamic from 'next/dynamic';
+import GameCloud from './GameCloud'; const GameCanvas = dynamic(() => import('./GameCanvas3D'), { ssr: false });import HUD from './HUD';import CitizenPanel from './CitizenPanel';import {GardenAudio} from '@/engine/audio';import GameplayPanel, {facilityTier, tierOf} from './GameplayPanel';import CareerPanel from './CareerPanel';
 const initial=():GameState=>({startedAt:Date.now(),coins:180,food:48,wood:100,stone:50,peace:86,day:1,time:20,weather:'Nắng dịu',citizens:[{id:1,name:'A Mây',role:'Nông phu',x:5,y:4,tx:7,ty:8,phase:0},{id:2,name:'Minh An',role:'Tiều phu',x:3,y:5,tx:2,ty:9,phase:0},{id:3,name:'Tiểu Vy',role:'Nghỉ ngơi',x:6,y:3,tx:8,ty:5,phase:0}],plots:Array.from({length:36},(_,i)=>({crop:'Lúa',growth:i<4?0:i%3===0?55:18,watered:i>=4&&i%3===0})),buildings:[{id:1,kind:'Nhà ở',x:3,y:6,rotation:0},{id:2,kind:'Chuồng gà',x:9,y:3,rotation:0},{id:3,kind:'Ao cá',x:10,y:11,rotation:0}],palaceLevel:1,selectedCrop:'Lúa',animals:2,started:false});
 const ranks=[
 {title:'Điền Chủ',grade:'Chưa nhập lưu',base:'Điền Trang · 1 khu trại nhỏ',population:'5–20 dân · Chưa có quân chính quy',focus:'Sinh tồn và khai hoang.'},
