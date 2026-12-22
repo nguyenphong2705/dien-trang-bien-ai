@@ -8,6 +8,7 @@ const small:BuildingDefinition={width:1,height:1,visual:'generic',lanterns:[]};
 export const MAIN_KEEP:BuildingDefinition={width:4,height:4,visual:'generic',lanterns:[[-.62,1.2,-.58],[.62,1.2,-.58],[-.62,1.2,.58],[.62,1.2,.58]]};
 export const BUILDINGS:Record<BuildingKind,BuildingDefinition>={
  'Nhà ở':house,'Chuồng gà':generic,'Chuồng gia súc':generic,'Kho':{width:1,height:1,visual:'granary',lanterns:[]},
+ 'Gara':generic,'Kho lạnh':generic,'Xi-lô':generic,'Xưởng sữa':generic,'Xưởng rang sấy':generic,
  'Ao cá':small,'Đèn lồng':small,'Cây đào':small,'Hàng rào':small,'Bếp lửa':small,
  'Lò rèn':{width:3,height:2,visual:'forge',lanterns:[[-.35,.85,.42],[.35,.85,.42]]},
  'Tháp canh gỗ':{width:2,height:2,visual:'tower',lanterns:[[-.35,1.4,.35],[.35,1.4,.35]]},

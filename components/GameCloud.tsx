@@ -4,8 +4,9 @@ import { signIn, signOut, useSession } from "next-auth/react";
 import type { GameState } from "@/types/game";
 import Profile from "./Profile";
 import { catchUpOffline } from "@/engine/gameLoop";
+import { SAVE_VERSION, ensureWorld } from "@/engine/world";
 
-type Backup = { state: GameState; savedAt: number; cloudVersion?: string | null };
+type Backup = { state: GameState; savedAt: number; cloudVersion?: string | null; schemaVersion?:number };
 const guestKey = "dien-trang-autosave:guest";
 const userKey = (id: string) => "dien-trang-autosave:user:" + id;
 function validState(value: unknown): value is GameState {
@@ -14,10 +15,10 @@ function validState(value: unknown): value is GameState {
   return Array.isArray(state.plots) && state.plots.length === 36 && Array.isArray(state.citizens) && Array.isArray(state.buildings);
 }
 function readBackup(key: string): Backup | null {
-  try { const value = JSON.parse(localStorage.getItem(key) || "null"); return validState(value?.state) && typeof value.savedAt === "number" ? value : null; } catch { return null; }
+  try { const value = JSON.parse(localStorage.getItem(key) || "null"); if (!validState(value?.state) || typeof value.savedAt !== "number") return null; if ((value.schemaVersion ?? 0) < SAVE_VERSION) { ensureWorld(value.state); value.schemaVersion=SAVE_VERSION; try { localStorage.setItem(key,JSON.stringify(value)); } catch {} } return value; } catch { return null; }
 }
 function writeBackup(key: string, state: GameState, cloudVersion?: string | null): boolean {
-  try { localStorage.setItem(key, JSON.stringify({ state, savedAt: Date.now(), cloudVersion })); return true; } catch { return false; }
+  try { localStorage.setItem(key, JSON.stringify({ state, savedAt: Date.now(), cloudVersion, schemaVersion:SAVE_VERSION })); return true; } catch { return false; }
 }
 export default function GameCloud({ game, refresh }: { game: React.MutableRefObject<GameState>; refresh: () => void }) {
   const { data: session, status } = useSession();
@@ -38,7 +39,7 @@ export default function GameCloud({ game, refresh }: { game: React.MutableRefObj
     let active = true;
     setReady(false); setCloudReady(false); setConflict(undefined); lastCloud.current = ""; lastLocal.current = ""; cloudVersion.current = undefined;
     if (status === "loading") return;
-    const apply = (state: GameState) => { game.current = state; game.current.startedAt ??= Date.now(); catchUpOffline(game.current); refresh(); };
+    const apply = (state: GameState) => { game.current = state; game.current.startedAt ??= Date.now(); ensureWorld(game.current); catchUpOffline(game.current); refresh(); };
     if (!identity) {
       const backup = readBackup(guestKey); apply(backup?.state ?? JSON.parse(JSON.stringify(initialState.current)));
       setMessage("Chơi khách · tự lưu trên máy"); setReady(true);
@@ -90,7 +91,7 @@ export default function GameCloud({ game, refresh }: { game: React.MutableRefObj
       if (serialized === lastCloud.current) return true;
       inFlight.current = true;
       try {
-        const response = await fetch("/api/game", {method:"PUT", headers:{"Content-Type":"application/json", "X-Save-Version": cloudVersion.current ?? "new"}, body:serialized});
+        const response = await fetch("/api/game", {method:"POST", headers:{"Content-Type":"application/json", "X-Save-Version": cloudVersion.current ?? "new"}, body:serialized});
         if (response.status === 409) { if (active) { setCloudReady(false); setMessage("Cloud đã thay đổi · bản trên máy được giữ lại, tạm dừng đồng bộ"); } return false; }
         if (!response.ok) throw new Error("save");
         const result = await response.json(); cloudVersion.current = result.version;
@@ -106,14 +107,16 @@ export default function GameCloud({ game, refresh }: { game: React.MutableRefObj
     const localTimer = window.setInterval(backup, 1000);
     const cloudTimer = window.setInterval(() => { void save(); }, 90000);
     const onHide = () => { backup(); };
+    const onChange = () => { backup(); };
     const onRedeem = (event: Event) => {
       const detail = (event as CustomEvent<{previousVersion:string; version:string}>).detail;
       if (detail?.previousVersion === cloudVersion.current) cloudVersion.current = detail.version;
-      backup(); void save();
+      backup();
     };
+    window.addEventListener("game:changed", onChange);
     window.addEventListener("pagehide", onHide);
     window.addEventListener("game:redeemed", onRedeem);
-    return () => { backup(); active = false; clearInterval(localTimer); clearInterval(cloudTimer); window.removeEventListener("pagehide", onHide); window.removeEventListener("game:redeemed", onRedeem); saveRef.current = async () => false; };
+    return () => { backup(); active = false; clearInterval(localTimer); clearInterval(cloudTimer); window.removeEventListener("game:changed", onChange); window.removeEventListener("pagehide", onHide); window.removeEventListener("game:redeemed", onRedeem); saveRef.current = async () => false; };
   }, [identity, ready, cloudReady, game]);
 
   const resolveConflict = (choice: "local" | "remote") => {
@@ -131,11 +134,11 @@ export default function GameCloud({ game, refresh }: { game: React.MutableRefObj
     setMessage(choice === "local" ? "Đã chọn bản trên máy · sẽ đồng bộ cloud" : "Đã chọn bản cloud · bản trên máy được sao lưu");
   };
   const logout = async () => {
-    if (cloudReady && !(await saveRef.current())) return;
+    if (identity && !writeBackup(userKey(identity),game.current,cloudVersion.current)) { setMessage("Không lưu được bản sao trên máy"); return; }
     await signOut();
   };
   return <div className="flex flex-wrap items-center gap-2">
-    <Profile game={game} refresh={refresh} ready={ready} beforeRedeem={() => saveRef.current()}/>
+    <Profile game={game} refresh={refresh} ready={ready} beforeRedeem={async () => !!identity && cloudReady && !inFlight.current && typeof cloudVersion.current==="string"}/>
     <div className="flex flex-col gap-1"><span className="text-[10px] text-[#7e9078]" aria-live="polite">{message}</span>{identity && <span className="select-all text-[10px] font-semibold text-[#536c4d]">ID game: {identity}</span>}</div>
     {conflict && <span className="flex gap-2"><button onClick={() => resolveConflict("local")} className="rounded bg-amber-200 px-2 py-1 text-xs text-black">Dùng bản trên máy</button><button onClick={() => resolveConflict("remote")} className="rounded bg-amber-200 px-2 py-1 text-xs text-black">Dùng bản cloud</button></span>}
     {identity && ready && cloudReady && <button onClick={() => void saveRef.current()} className="text-xs underline">Lưu cloud</button>}

@@ -45,3 +45,10 @@ export const GEM_PRICE=100;
 export const SLOT_COSTS=[0,0,1,2,3] as const;
 export const UPGRADE_MATERIALS={ironwood:2,bluestone:2,nails:2};
 export const SUPPLIES=['clay','firewood','ore','ironwood','bluestone','nails'] as const;
+
+// New farm processing recipes use two units of fresh input per unit of product.
+export const FARM_PROCESSING=[
+ {id:'mill',name:'Xay xát',building:'Cối xay',inputs:['rice','wheat'],output:'flour',label:'Gạo / bột cao cấp',price:14},
+ {id:'dairy',name:'Xưởng sữa',building:'Xưởng sữa',inputs:['milk'],output:'cheese',label:'Phô mai',price:22},
+ {id:'roaster',name:'Rang sấy',building:'Xưởng rang sấy',inputs:['coffee','tea','cocoa'],output:'roasted',label:'Nông sản rang sấy',price:24},
+] as const;

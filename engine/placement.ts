@@ -1,5 +1,6 @@
 import type {Building,BuildingKind,GameState} from '@/types/game';
 import {isUnlocked} from './map';
+import {fieldAt} from './farming';
 import {BUILDINGS} from '@/src/data/buildings';
 
 export type Footprint={width:number;height:number};
@@ -13,7 +14,7 @@ export function terracePlotAt(s:GameState,x:number,y:number){const b=buildingAt(
 export function buildingAt(s:GameState,x:number,y:number){return s.buildings.find(b=>{const d=dimensions(b);return x>=b.x&&x<b.x+d.width&&y>=b.y&&y<b.y+d.height})}
 const trees=new Set(['1,2','2,1','12,2','13,4','1,10','12,11','3,13','13,12']);
 export function canPlace(s:GameState,x:number,y:number,w:number,h:number,ignoreId?:number){
-  return cells(x,y,w,h).every(p=>isUnlocked(s,p.x,p.y)&&!(p.x===4&&p.y===3)&&!(p.x>=5&&p.x<11&&p.y>=5&&p.y<11)&&!trees.has(`${p.x},${p.y}`)&&!s.buildings.some(b=>{if(b.id===ignoreId)return false;const d=dimensions(b);return p.x>=b.x&&p.x<b.x+d.width&&p.y>=b.y&&p.y<b.y+d.height}));
+  return cells(x,y,w,h).every(p=>!fieldAt(s,p.x,p.y)&&isUnlocked(s,p.x,p.y)&&!(p.x===4&&p.y===3)&&!(p.x>=5&&p.x<11&&p.y>=5&&p.y<11)&&!trees.has(`${p.x},${p.y}`)&&!s.buildings.some(b=>{if(b.id===ignoreId)return false;const d=dimensions(b);return p.x>=b.x&&p.x<b.x+d.width&&p.y>=b.y&&p.y<b.y+d.height}));
 }
 export function neighborMask(s:GameState,kind:BuildingKind,x:number,y:number){
   const same=(dx:number,dy:number)=>s.buildings.some(b=>b.kind===kind&&b.x===x+dx&&b.y===y+dy);

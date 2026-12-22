@@ -65,3 +65,6 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Could not save" }, { status: 503 });
   }
 }
+
+// POST is the current client protocol; PUT remains available for older versions.
+export async function POST(request: Request) { return PUT(request); }

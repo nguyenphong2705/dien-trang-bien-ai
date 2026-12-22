@@ -23,3 +23,5 @@ export function fulfillMilitary(s:GameState,now=Date.now()){const t=trade(s);if(
 export function openChest(s:GameState){const t=trade(s);if(!t.chests)return 'invalid';if(used(s)+2>economy(s).capacity)return 'full';const inv=inventory(s);inv.nails=(inv.nails??0)+1;inv.bluestone=(inv.bluestone??0)+1;t.chests--;return 'ok'}
 export function populationCap(s:GameState){return 5+s.buildings.reduce((sum,b)=>sum+(COMMUNITY_CAPACITY[b.kind]??0),0)}
 export function factoryUnlocked(s:GameState,kind:BuildingKind){const req=FACTORY_REQUIREMENTS[kind];return !req||((s.rankLevel??1)>=req.level&&s.citizens.length>=req.population)}
+
+export {market,marketPrice,ensureContracts,fulfillContract,takeLoan} from './market';

@@ -22,3 +22,5 @@ export function expandSlots(s:GameState,b:Building){const slots=b.queueSlots??2;
 export function sell(s:GameState,id:string){const e=economy(s),item=ITEMS[id];if(!item||(e.inventory[id]??0)<1)return false;e.inventory[id]--;s.coins+=item.price;return true}
 export function buy(s:GameState,id:string){const item=ITEMS[id];if(!item||s.coins<item.price*2||!add(s,id,1))return false;s.coins-=item.price*2;return true}
 export function upgradeBarn(s:GameState){const e=economy(s);if(Object.entries(UPGRADE_MATERIALS).some(([key,n])=>(e.inventory[key]??0)<n))return false;for(const [key,n] of Object.entries(UPGRADE_MATERIALS))e.inventory[key]-=n;e.capacity+=25;return true}
+
+export {stockLots,addStock,moveLot,processLot,sellLot} from './manager';
