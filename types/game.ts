@@ -8,7 +8,7 @@ export type StorageKind='silo'|'cold'|'finished';
 export interface StockLot {id:string;item:string;quantity:number;freshness:number;organic:boolean;storage:StorageKind}
 export interface FarmManagerData { version:1; regionId:string; fields:FarmField[]; harvests?:Record<string,number>; harvestsMigrated?:boolean; lots?:StockLot[]; manure?:number; wageClock?:number; unpaidWages?:number; machinery:FarmMachine[]; livestock:FarmLivestock[] }
 
-export interface RegionSnapshot {plots:Plot[];buildings:Building[];planningStorage:Building[];unlockedRegions:string[];animals:number;fields:FarmField[];machinery:FarmMachine[];livestock:FarmLivestock[]}
+export interface RegionSnapshot {pausedAt?:number;plots:Plot[];buildings:Building[];planningStorage:Building[];unlockedRegions:string[];animals:number;fields:FarmField[];machinery:FarmMachine[];livestock:FarmLivestock[]}
 export interface WorldState {active:import('@/data/regions').WorldRegionId;unlocked:import('@/data/regions').WorldRegionId[];regions:Partial<Record<import('@/data/regions').WorldRegionId,RegionSnapshot>>}
 export interface SupplyContract {id:string;item:string;amount:number;deadline:number;reward:number;reputation:number;completed?:boolean}
-export interface MarketState {sales:Record<string,number>;contracts:SupplyContract[];lastContractDay:number;ledger:{revenue:number;expenses:number;lastCash:number};loan:{remaining:number;installment:number;nextDue:number;dueRemaining?:number}|null}
+export interface MarketState {priceHistory?:Record<string,{month:number;price:number}[]>;lastPriceMonth?:number;sales:Record<string,number>;contracts:SupplyContract[];lastContractDay:number;ledger:{revenue:number;expenses:number;lastCash:number};loan:{remaining:number;installment:number;nextDue:number;dueRemaining?:number}|null}

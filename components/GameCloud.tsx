@@ -55,12 +55,12 @@ export default function GameCloud({ game, refresh }: { game: React.MutableRefObj
       const version = typeof data.save?.version === "string" ? data.save.version : null;
       cloudVersion.current = version;
       if (validState(remote)) lastCloud.current = JSON.stringify(remote);
-      if (backup && validState(remote) && backup.savedAt > remoteTime && backup.cloudVersion !== version) {
+      if (backup && validState(remote) && (backup.cloudVersion !== version || (backup.state as GameState & {_resourceGrant?:string})._resourceGrant !== (remote as GameState & {_resourceGrant?:string})._resourceGrant)) {
         apply(backup.state); cloudVersion.current = backup.cloudVersion;
         setConflict({local:backup.state,remote,version:version!});
         setMessage("Bản lưu trên máy và cloud khác nhau · chọn bản muốn tiếp tục"); setReady(true); return;
       }
-      if (backup && backup.savedAt > remoteTime && (!validState(remote) || (backup.state as GameState & {_resourceGrant?: string})._resourceGrant === (remote as GameState & {_resourceGrant?: string})._resourceGrant)) {
+      if (backup && (!validState(remote) || (backup.cloudVersion === version && (backup.state as GameState & {_resourceGrant?: string})._resourceGrant === (remote as GameState & {_resourceGrant?: string})._resourceGrant))) {
         apply(backup.state); setMessage("Đã khôi phục bản lưu trên máy");
       } else if (validState(remote)) { apply(remote); setMessage("Đã tải bản lưu cloud"); }
       else { const guest = readBackup(guestKey); apply(guest?.state ?? JSON.parse(JSON.stringify(initialState.current))); setMessage("Sẵn sàng lưu cloud"); }
@@ -127,7 +127,7 @@ export default function GameCloud({ game, refresh }: { game: React.MutableRefObj
     } catch { setMessage("Không thể tạo bản dự phòng; hãy giải phóng bộ nhớ trình duyệt"); return; }
     cloudVersion.current = conflict.version;
     lastCloud.current = JSON.stringify(conflict.remote);
-    if (choice === "remote") { game.current = conflict.remote; refresh(); }
+    if (choice === "remote") { game.current = conflict.remote; ensureWorld(game.current); catchUpOffline(game.current); refresh(); }
     lastLocal.current = "";
     writeBackup(userKey(identity), game.current, cloudVersion.current);
     setConflict(undefined); setCloudReady(true);
