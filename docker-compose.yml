@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: dien_trang
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "127.0.0.1:55432:5432"
+      - "127.0.0.1:55433:5432"
     volumes:
       - dien_trang_data:/var/lib/postgresql/data
     healthcheck:

@@ -1,5 +1,7 @@
 import type {GameState,MarketState,StockLot} from '@/types/game';
 import {FARM_CROPS,farmCrop} from '@/data/crops';
+import {SEED_TYPES,type SeedType} from '@/data/machinery';
+export function simulatorPrice(seed:SeedType,minute:number){const i=SEED_TYPES.indexOf(seed),hour=Math.floor(minute/60),season=Math.floor(minute/(1440*30));return Math.max(.1,Number(([.8,1,1.25,.9][i]*(1+.2*Math.sin(season*Math.PI/2+i)+.1*Math.sin(hour*Math.PI/12+i))).toFixed(2)))}
 const monthOf=(day:number)=>Math.floor(Math.max(0,day-1)/30);
 export function market(s:GameState):MarketState {return s.market??={sales:{},contracts:[],lastContractDay:0,ledger:{revenue:0,expenses:0,lastCash:s.coins},loan:null};}
 export function marketPrice(s:GameState,item:string,month=monthOf(s.day)){

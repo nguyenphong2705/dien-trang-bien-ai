@@ -20,3 +20,7 @@ export function neighborMask(s:GameState,kind:BuildingKind,x:number,y:number){
   const same=(dx:number,dy:number)=>s.buildings.some(b=>b.kind===kind&&b.x===x+dx&&b.y===y+dy);
   return (same(0,-1)?1:0)|(same(1,0)?2:0)|(same(0,1)?4:0)|(same(-1,0)?8:0);
 }
+
+export type WorldRect={x:number;z:number;width:number;depth:number};
+export function rectanglesOverlap(a:WorldRect,b:WorldRect){return Math.abs(a.x-b.x)<(a.width+b.width)/2&&Math.abs(a.z-b.z)<(a.depth+b.depth)/2}
+export function canPlaceWorld(rect:WorldRect,obstacles:WorldRect[],limit=98){return Math.abs(rect.x)+rect.width/2<=limit&&Math.abs(rect.z)+rect.depth/2<=limit&&!obstacles.some(other=>rectanglesOverlap(rect,other))}

@@ -1,6 +1,6 @@
 import type {GameState,RegionSnapshot,WorldState} from '@/types/game';
 import {FARM_REGIONS,type WorldRegionId} from '@/data/regions';
-export const SAVE_VERSION=3;
+export const SAVE_VERSION=4;
 export function ensureWorld(s:GameState):WorldState {
  if((s.saveVersion??0)<SAVE_VERSION)s.saveVersion=SAVE_VERSION;
  return s.world??={active:'asia',unlocked:['asia'],regions:{}};

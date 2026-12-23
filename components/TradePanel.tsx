@@ -1,6 +1,5 @@
 'use client';
 import {useEffect} from 'react';
-import MarketPanel from './MarketPanel';
 import type {GameState} from '@/types/game';
 import {ITEMS} from '@/data/economy';
 import {DESTINATIONS,MILITARY_GOODS} from '@/data/trade';
@@ -17,6 +16,5 @@ export default function TradePanel({s,refresh,notify,onOrder}:{s:GameState;refre
   <div className="rounded-xl bg-[#342e23] p-3"><h3 className="font-bold">🚚 Đoàn thương buôn</h3><p className="my-2 text-xs">Chất đủ 3 thùng để nhận Gỗ Lim, Đá Xanh, Đinh Sắt và Ngói Lưu Ly.</p><div className="flex flex-wrap gap-2">{t.caravan.crates.map((c,i)=><button key={i} disabled={c.loaded||!!t.caravan.returnAt} className="rounded bg-[#705638] p-2 text-xs disabled:opacity-50" onClick={()=>run(()=>loadCrate(s,i))}>{c.loaded?'✓ ':''}{ITEMS[c.item]?.icon} {c.amount} {ITEMS[c.item]?.name}</button>)}</div><div className="mt-3">{t.caravan.returnAt?<button className="rounded bg-[#536d43] p-2 text-xs" onClick={()=>run(()=>claimCaravan(s))}>{wait(t.caravan.returnAt)?'Trở về sau '+wait(t.caravan.returnAt)+' giây':'Nhận vật liệu'}</button>:<button className="rounded bg-[#536d43] p-2 text-xs" onClick={()=>run(()=>dispatchCaravan(s))}>Xuất phát</button>}</div></div>
   <div className="rounded-xl bg-[#342e23] p-3"><h3 className="font-bold">⛵ Bến thuyền biên giới</h3><p className="my-2 text-xs">Mở ở cấp chức vụ 5 · mỗi chuyến nhận hai đặc sản.</p>{t.boat?<button className="rounded bg-[#536d43] p-2 text-xs" onClick={()=>run(()=>claimBoat(s))}>{wait(t.boat.returnAt)?'Thuyền về sau '+wait(t.boat.returnAt)+' giây':'Nhận đặc sản'}</button>:<div className="flex flex-wrap gap-2">{DESTINATIONS.map(d=><button key={d.id} className="rounded bg-[#705638] p-2 text-xs" onClick={()=>run(()=>sendBoat(s,d.id))}>{d.icon} {d.name}</button>)}</div>}</div>
   <div className="rounded-xl bg-[#342e23] p-3"><h3 className="font-bold">⚔ Lệnh quân nhu</h3><p className="my-2 text-xs">{Object.entries(MILITARY_GOODS).map(([id,n])=>n+' '+ITEMS[id].name).join(' · ')} → 1 rương + 5 phòng thủ + 10 XP</p><div className="flex flex-wrap gap-2"><button className="rounded bg-[#536d43] p-2 text-xs" onClick={()=>run(()=>fulfillMilitary(s))}>{wait(t.militaryReadyAt)?'Lệnh mới sau '+wait(t.militaryReadyAt)+' giây':'Giao quân nhu'}</button><button className="rounded bg-[#705638] p-2 text-xs" onClick={()=>run(()=>openChest(s))}>🎁 Mở rương ({t.chests})</button></div></div></div>
- <MarketPanel s={s} refresh={refresh} notify={notify}/>
  </section>
 }

@@ -1,6 +1,29 @@
 import type {FarmField,GameState} from '@/types/game';
 import {farmCrop,farmSeason} from '@/data/crops';
 import {addStock,migrateHarvests,fieldWorkSpeed} from './manager';
+import type {SeedType} from '@/data/machinery';
+
+// Independent small cells keep the visible swath and the crop state in sync.
+export type SwathStage = 'soil'|'plowed'|'seedling'|'green'|'ripe'|'stubble';
+export type SwathCell = {stage:SwathStage; seed?:SeedType; plantedAt?:number};
+export type SwathField = {minX:number;minZ:number;cols:number;rows:number;cellSize:number;cells:SwathCell[]};
+export function createSwathField(minX:number,minZ:number,cols:number,rows:number,cellSize=2,ripe=false):SwathField {
+ return {minX,minZ,cols,rows,cellSize,cells:Array.from({length:cols*rows},()=>({stage:ripe?'ripe':'soil'}))};
+}
+export function paintSwath(field:SwathField,x:number,z:number,radius:number,action:'plow'|'seed'|'harvest',now:number,seed:SeedType,budget:number,capacity:number){
+ let cost=0,harvest=0;const changed:number[]=[];
+ const minCol=Math.max(0,Math.floor((x-radius-field.minX)/field.cellSize)),maxCol=Math.min(field.cols-1,Math.floor((x+radius-field.minX)/field.cellSize));
+ const minRow=Math.max(0,Math.floor((z-radius-field.minZ)/field.cellSize)),maxRow=Math.min(field.rows-1,Math.floor((z+radius-field.minZ)/field.cellSize));
+ for(let row=minRow;row<=maxRow;row++)for(let col=minCol;col<=maxCol;col++){
+  const cx=field.minX+(col+.5)*field.cellSize,cz=field.minZ+(row+.5)*field.cellSize;if(Math.hypot(cx-x,cz-z)>radius+field.cellSize*.5)continue;
+  const index=row*field.cols+col,cell=field.cells[index];
+  if(action==='plow'&&(cell.stage==='soil'||cell.stage==='stubble')){cell.stage='plowed';delete cell.seed;delete cell.plantedAt;changed.push(index)}
+  else if(action==='seed'&&cell.stage==='plowed'&&budget-cost>=.25){cell.stage='seedling';cell.seed=seed;cell.plantedAt=now;cost+=.25;changed.push(index)}
+  else if(action==='harvest'&&cell.stage==='ripe'&&harvest+.15<=capacity+1e-8){cell.stage='stubble';delete cell.plantedAt;harvest+=.15;changed.push(index)}
+ }
+ return {cost,harvest,changed};
+}
+export function growSwath(field:SwathField,now:number){const changed:number[]=[];field.cells.forEach((cell,index)=>{if(cell.plantedAt===undefined)return;const age=now-cell.plantedAt;const stage:SwathStage=age>=90?'ripe':age>=45?'green':'seedling';if(stage!==cell.stage){cell.stage=stage;changed.push(index)}});return changed}
 const clamp=(n:number,min=0,max=100)=>Math.max(min,Math.min(max,n));
 export function fieldAt(s:GameState,x:number,y:number){return s.farmManager?.fields.find(f=>x>=f.x&&x<f.x+f.width&&y>=f.y&&y<f.y+f.height)}
 export function startField(s:GameState,f:FarmField):string{
